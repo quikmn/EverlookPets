@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.3 (2026-12-06)
 
 - Fixed: an open window could sometimes stop movement and key bindings from working.
 
