@@ -662,6 +662,75 @@ step("bestiary page: search the real data, chips, the wishlist star and command"
 	Br.filter.query = ""
 end)
 
+step("a beast's page: Back and Escape go to the page you came from", function()
+	local Br = ns.Browser
+	ns.app:Open("pet")
+	check(Br.OpenBeast(505), "opens from Your pet")
+	eq(Br.BackTo(), "pet", "it knows where you came from")
+	check(Br.backButton:GetText():find("Your pet", 1, true), "the button says so: " .. tostring(Br.backButton:GetText()))
+	-- another beast from the beast page: still back to Your pet
+	Br.OpenBeast(505)
+	eq(Br.BackTo(), "pet", "a second beast keeps the way back")
+	Br.backButton.__scripts.OnClick(Br.backButton)
+	eq(ns.app.current, "pet", "Back: Your pet again")
+	-- Escape does the same
+	Br.OpenBeast(505)
+	local s = ns.app.sections.beast
+	check(type(s.escape) == "function", "the page takes Escape")
+	check(s.escape(), "Escape is used")
+	eq(ns.app.current, "pet", "Escape: Your pet again")
+	check(not s.escape(), "on another page it isn't ours")
+	-- from the Bestiary: back to the Bestiary
+	ns.app:Open("bestiary")
+	Br.OpenBeast(505)
+	eq(Br.BackTo(), "bestiary")
+	check(Br.backButton:GetText():find("Bestiary", 1, true), "the button says Bestiary")
+	Br.Back()
+	eq(ns.app.current, "bestiary")
+end)
+
+step("a waypoint comes off again: the same button twice, and the map pin you had is back", function()
+	local real = { C_Map.SetUserWaypoint, C_Map.ClearUserWaypoint, C_Map.HasUserWaypoint, C_Map.GetUserWaypoint, rawget(_G, "TomTom") }
+	TomTom = nil
+	local way = "mine"
+	C_Map.SetUserWaypoint = function(p) way = p end
+	C_Map.ClearUserWaypoint = function() way = nil end
+	C_Map.HasUserWaypoint = function() return way ~= nil end
+	C_Map.GetUserWaypoint = function() return way end
+	ns.ClearWaypoint()
+	way = "mine"
+	eq(ns.SetWaypoint(1433, 0.3, 0.4, "A"), "game")
+	check(way ~= "mine" and way ~= nil, "our waypoint is set")
+	check(ns.WaypointAt(1433, 0.3, 0.4), "known as ours")
+	eq(ns.SetWaypoint(1433, 0.3, 0.4, "A"), "removed", "asked again: off")
+	eq(way, "mine", "the pin you had is back")
+	-- two of ours in a row, then off: yours again
+	ns.SetWaypoint(1433, 0.3, 0.4, "A")
+	eq(ns.SetWaypoint(1433, 0.5, 0.6, "B"), "game", "another spot replaces it")
+	eq(ns.SetWaypoint(1433, 0.5, 0.6, "B"), "removed")
+	eq(way, "mine", "yours again after two of ours")
+	-- you cleared it on the map yourself: the button sets it again
+	ns.SetWaypoint(1433, 0.3, 0.4, "A")
+	way = nil
+	eq(ns.SetWaypoint(1433, 0.3, 0.4, "A"), "game", "set again after you cleared it")
+	ns.ClearWaypoint()
+	-- the beast page says what happened, and how to take it off
+	local Br = ns.Browser
+	Br.OpenBeast(505)
+	local spot = Br.current.spots[1]
+	local how, _, text = Br.Waypoint(Br.current, spot)
+	check(how == "game" and text:find("Click again to take it off", 1, true), tostring(text))
+	how, _, text = Br.Waypoint(Br.current, spot)
+	check(how == "removed" and text:find("Waypoint removed", 1, true), tostring(text))
+	-- TomTom: its waypoint is removed
+	local removed = 0
+	TomTom = { AddWaypoint = function() return { 1 } end, RemoveWaypoint = function() removed = removed + 1 end }
+	eq(ns.SetWaypoint(1433, 0.3, 0.4, "A"), "tomtom")
+	eq(ns.SetWaypoint(1433, 0.3, 0.4, "A"), "removed")
+	eq(removed, 1, "TomTom's waypoint taken off")
+	C_Map.SetUserWaypoint, C_Map.ClearUserWaypoint, C_Map.HasUserWaypoint, C_Map.GetUserWaypoint, TomTom = real[1], real[2], real[3], real[4], real[5]
+end)
+
 step("beast page: facts, what it teaches with costs, waypoints (the game's and TomTom's)", function()
 	local Br = ns.Browser
 	check(Br.OpenBeast(505), "opens")

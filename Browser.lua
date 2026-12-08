@@ -150,6 +150,13 @@ function Br.OpenBeast(id)
 	local e = type(id) == "table" and id or B.Get(ns.Data, id)
 	if not e then return false end
 	Br.current = e
+	-- the page you came from (Your pet, Recent, the Bestiary...): Back and Escape take you there again
+	local from = app.current
+	if from and from ~= "beast" and app.sections[from] and (app.IsShown == nil or app:IsShown()) then
+		Br.cameFrom = from
+	elseif from ~= "beast" then
+		Br.cameFrom = nil
+	end
 	app:Open("beast")
 	lightBestiary()
 	-- a new beast starts at the top of its page
@@ -172,6 +179,7 @@ end
 -- continent; classic-db's older spawn data only when players haven't seen it there). Returns what was set ("tomtom",
 -- "game" or nil), the spot and a line saying so (and that it is older data, when it is). No chat line: the beast page shows the line under its buttons
 -- (Br.waypointNote), and the waypoint itself shows on the map and the screen.
+Br.AGAIN = "Click again to take it off."
 Br.OLD_SPOT = "Older data (classic spawn points): WoW Forever players haven't seen it there yet, so it may be wrong."
 function Br.Waypoint(e, spot)
 	spot = spot or B.BestSpot(ns.Data, e, ns.Here())
@@ -184,10 +192,11 @@ function Br.Waypoint(e, spot)
 	end
 	local how = ns.SetWaypoint(spot.map, spot.x, spot.y, e.name)
 	local where = ("%s %.1f, %.1f"):format(B.ZoneName(ns.Data, spot.map, ns.MapName), spot.x * 100, spot.y * 100)
-	if how == "tomtom" then text = "TomTom waypoint: " .. e.name .. ", " .. where .. "."
-	elseif how == "game" then text = "Waypoint: " .. e.name .. ", " .. where .. " (on your map and screen)."
+	if how == "removed" then text = "Waypoint removed: " .. e.name .. "."
+	elseif how == "tomtom" then text = "TomTom waypoint: " .. e.name .. ", " .. where .. ". " .. Br.AGAIN
+	elseif how == "game" then text = "Waypoint: " .. e.name .. ", " .. where .. " (on your map and screen). " .. Br.AGAIN
 	else text = "This map takes no waypoint. " .. e.name .. ": " .. where .. "." end
-	if B.OldSpot(spot) then text = text .. " " .. Br.OLD_SPOT end
+	if how ~= "removed" and B.OldSpot(spot) then text = text .. " " .. Br.OLD_SPOT end
 	Br.waypointNote = { id = e.id, text = text, ok = how ~= nil }
 	if app and app:IsShown() then app:Refresh() end
 	return how, spot, text
@@ -380,8 +389,9 @@ end
 local function headerBlock(stack)
 	local f = CreateFrame("Frame")
 	f:SetParent(stack.parent)
-	local back = UI.Button(f, "< Bestiary", function() app:ShowSection("bestiary") end, 100)
+	local back = UI.Button(f, "< Bestiary", function() Br.Back() end, 100)
 	back:SetPoint("TOPLEFT")
+	Br.backButton = back
 	local icon = f:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(32, 32)
 	icon:SetPoint("TOPLEFT", 112, 0)
@@ -396,6 +406,7 @@ local function headerBlock(stack)
 	sub:SetWordWrap(false)
 	function f:Refresh()
 		local e = Br.current
+		back:SetText("< " .. Br.BackTitle())
 		if not e then name:SetText("No beast picked"); sub:SetText("Pick one on the Bestiary page."); icon:Hide() return end
 		local fam = ns.Data.families[e.family]
 		icon:SetTexture(fam and fam.icon)
@@ -520,7 +531,7 @@ local function beastPage(stack)
 	headerBlock(stack)
 	local row = UI.ButtonRow(stack, {
 		{ label = "Set waypoint", width = 130, style = "accent",
-			desc = "A waypoint to where it spawns: the nearest spot on your map, else one on your continent. TomTom's when TomTom is loaded.",
+			desc = "A waypoint to where it spawns: the nearest spot on your map, else one on your continent. TomTom's when TomTom is loaded. Click again to take it off.",
 			onClick = function() if Br.current then Br.Waypoint(Br.current) end end },
 		{ label = "Add to wishlist", width = 150,
 			onClick = function()
@@ -594,7 +605,29 @@ local function beastPage(stack)
 	})
 end
 
+-- Where Back on a beast's page goes: the page you opened it from (the Bestiary when that isn't known).
+function Br.BackTo()
+	local id = Br.cameFrom
+	if id and id ~= "beast" and app.sections[id] then return id end
+	return "bestiary"
+end
+
+function Br.BackTitle()
+	local t = app.sections[Br.BackTo()].title or "Bestiary"
+	if #t > 11 then t = "Back" end -- the button is small
+	return t
+end
+
+function Br.Back()
+	app:ShowSection(Br.BackTo())
+end
+
 function Br.AddBeast(a)
 	app, T = a, a.T
-	app:Section("beast", "Beast", beastPage)
+	-- Escape on a beast's page goes back the same way (then Escape closes the window, as on every page)
+	app:Section("beast", "Beast", beastPage, { escape = function()
+		if app.current ~= "beast" then return false end
+		Br.Back()
+		return true
+	end })
 end
