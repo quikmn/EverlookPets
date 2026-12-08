@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- A picture at the top of Your pet and of the Pets page in the EverlookDB window (/edb): a hunter and a wolf under the moon.
+
 ## v0.8.0 (2026-12-08)
 
 - The window has a slim title bar: drag it to move the window; close sits on the right.
