@@ -472,6 +472,7 @@ local function place(f)
 	local p = ns.db and ns.db.levelCardPos
 	if type(p) == "table" and p[1] then
 		f:SetPoint(p[1], UIParent, p[2] or p[1], p[3] or 0, p[4] or 0)
+		if UI.HoldTopLeft then UI.HoldTopLeft(f) end -- saved by another corner once: by its top left from now on
 	else
 		-- top centre, under the minimap's height and well away from the action bars
 		f:SetPoint("TOP", UIParent, "TOP", 0, -80)
@@ -485,12 +486,7 @@ local function makeCard()
 	f.eluiTheme = T
 	f:SetSize(W, 200)
 	f:SetFrameStrata("HIGH")
-	f:SetClampedToScreen(true)
-	f:SetMovable(true)
-	f:EnableMouse(true)
-	f:RegisterForDrag("LeftButton")
-	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePos(self) end)
+	UI.Movable(f, { name = "Pets: level card", onMoved = savePos }) -- the family's own mover (EverlookUI 30)
 	f:Hide()
 	UI.WindowChrome(f, T)
 	UI.CloseButton(f, T)
