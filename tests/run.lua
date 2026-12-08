@@ -990,11 +990,28 @@ step("in the EverlookDB window every Pets tab draws its page inside it (none doe
 		n = n + 1
 	end
 	eq(n, 4, "four tabs")
+	-- the pages are drawn without the Pets window, so without its title bar (the home's own bar is the one)
+	local win = ns.app.window
+	check(win and win.titleBar, "the Pets window has the title bar")
+	check(not win:IsShown() and not win.titleBar:IsVisible(), "no Pets title bar inside the EverlookDB window")
 	view:Hide()
 	home:Hide()
 	check(ns.app.hostIn == nil, "the page is given back when the window closes")
 	ns.app:Open("bestiary")
 	check(ns.app:IsShown() and ns.app.current == "bestiary", "and the Pets window works as before")
+	check(win.titleBar:IsShown() and win.titleBar:IsVisible(), "its title bar shows again on its own")
+	check(win.titleBar.title:GetText() == ns.NAME, "the bar carries the name")
+	check(win.eluiClose == win.titleBar.close, "one close button: the bar's")
+	-- the whole window drawn inside another: its bar hides and comes back when it's given back
+	local box = CreateFrame("Frame", nil, UIParent)
+	box:SetSize(700, 560)
+	box:Show()
+	UI.HostFrame(win, box)
+	check(not win.titleBar:IsShown(), "hosted: the title bar is hidden")
+	UI.UnhostFrame(win)
+	ns.app:Open("settings")
+	check(win.titleBar:IsShown() and win.titleBar:IsVisible(), "given back: the title bar shows again")
+	box:Hide()
 	ns.app:Close()
 	ns.Browser.filter.wish = nil
 end)
