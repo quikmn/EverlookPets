@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.0 (2026-12-08)
 
 - The window has a slim title bar: drag it to move the window; close sits on the right.
 
