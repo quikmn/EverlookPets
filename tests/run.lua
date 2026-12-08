@@ -1368,9 +1368,16 @@ step("level up card: shows after PLAYER_LEVEL_UP, pins, Escape, the chat-instead
 	check(MOCK.waypoint and MOCK.waypoint.uiMapID == c.hunterTrainer.map, "waypoint to the trainer")
 	check(c.hunterTrainer.side ~= "h", "an Alliance trainer")
 	-- dragging remembers where it is
-	f.__points = { { "TOP", UIParent, "TOP", 40, -200 } }
+	-- (the family's own mover, EverlookUI 30: never the game's; the card is held by its top left corner afterwards)
+	rawset(f, "StartMoving", function() error("the game's mover must not be used") end)
+	f.__scripts.OnDragStart(f)
+	check(ns.UI.IsMoving(f) == "move", "a drag moves the card with our mover")
+	f.__points = { { "TOPLEFT", UIParent, "BOTTOMLEFT", 40, 600 } }
 	f.__scripts.OnDragStop(f)
-	eq(ns.db.levelCardPos[3], 40); eq(ns.db.levelCardPos[4], -200)
+	rawset(f, "StartMoving", nil)
+	check(not ns.UI.IsMoving(), "letting go ends the move")
+	eq(ns.db.levelCardPos[1], "TOPLEFT"); eq(ns.db.levelCardPos[2], "BOTTOMLEFT")
+	eq(ns.db.levelCardPos[3], 40); eq(ns.db.levelCardPos[4], 600)
 	-- Escape closes it (and only it)
 	local appShown = ns.app:IsShown()
 	f.__scripts.OnKeyDown(f, "ESCAPE")
@@ -1379,7 +1386,7 @@ step("level up card: shows after PLAYER_LEVEL_UP, pins, Escape, the chat-instead
 	-- /epets levelup shows it again, where you left it
 	slash("levelup")
 	check(f:IsShown(), "shown again")
-	eq(f.__points[1][4], 40, "remembered x"); eq(f.__points[1][5], -200, "remembered y")
+	eq(f.__points[1][1], "TOPLEFT", "held by its top left"); eq(f.__points[1][4], 40, "remembered x"); eq(f.__points[1][5], 600, "remembered y")
 	f:Hide()
 	-- the chat-instead setting: one line, no card
 	slash("levelchat on")
