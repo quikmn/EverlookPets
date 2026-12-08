@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.1 (2026-12-08)
 - A picture at the top of Your pet and of the Pets page in the EverlookDB window (/edb): a hunter and a wolf under the moon.
 
 ## v0.8.0 (2026-12-08)
