@@ -12,6 +12,7 @@ local app = UI:NewApp({
 	addon = ADDON,
 	slash = ns.SLASH,
 	aliases = { "/everlookpets" },
+	subtitle = "Pet abilities",
 	feedbackURL = "https://everlookdb.com/everlook-pets.html#feedback",
 	frameName = ns.PREFIX,
 	accent = { 0.671, 0.831, 0.451 }, -- hunter green (#abd473), the class colour
