@@ -10,6 +10,7 @@ ns.Options = O
 local app = UI:NewApp({
 	name = ns.NAME,
 	addon = ADDON,
+	banner = "Interface\\AddOns\\" .. ADDON .. "\\Media\\PetsBanner", -- the night picture on top of the first page and on its /edb page
 	slash = ns.SLASH,
 	aliases = { "/everlookpets" },
 	subtitle = "Pet abilities",

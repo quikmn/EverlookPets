@@ -7,3 +7,4 @@ ignore:
   - tools
   - .github
   - curseforge
+  - Media/moonridge_art.py
