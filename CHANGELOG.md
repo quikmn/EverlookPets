@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Has its own page in the EverlookDB window (/edb): what your pet can still learn, the Bestiary, your wishlist and recent messages, each one click away.
+
 ## v0.6.4 (2026-12-08)
 
 - The window's sidebar now says "Pet abilities" under the name.
