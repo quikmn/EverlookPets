@@ -602,6 +602,82 @@ end)
 ------------------------------------------------------------------------
 ns.Browser.AddBeast(app)
 
+------------------------------------------------------------------------
+-- The page in the EverlookDB window (/edb): your pet's to-do in one line, a click to each page
+------------------------------------------------------------------------
+-- The first thing still to learn that Where? can answer (a tame or a WoW Forever rank), else nil.
+function O.TopWhere()
+	local st = ns.state
+	if not (st.hunter and st.pet and st.result and st.result.family) then return nil end
+	local it = O.LearnItems()[1]
+	if it and it.row and it.row.target and (it.row.state == "tame" or it.row.state == "forever") then return it.row end
+	return nil
+end
+
+function O.HomeStatus()
+	local st = ns.state
+	if not st.hunter then return "The bestiary works for every class." end
+	if not st.pet then return "No pet out. Call your pet to see what it can learn." end
+	local n = st.result and st.result.todo or 0
+	local what = n == 0 and "nothing to learn right now" or ("%d thing%s to learn"):format(n, n == 1 and "" or "s")
+	return ("%s, level %s: %s"):format(st.pet.name or "Your pet", st.pet.level or "?", what)
+end
+
+function O.HomeBadge()
+	local st = ns.state
+	local n = st.hunter and st.pet and st.result and st.result.todo or 0
+	return n > 0 and tostring(n) or nil
+end
+
+function O.OpenWishlist()
+	ns.Browser.filter.wish = true
+	if ns.Browser.list then ns.Browser.list:ResetPage() end
+	app:Open("bestiary")
+end
+
+if UI.RegisterHomePage then
+	O.home = UI.RegisterHomePage({
+		addon = ADDON,
+		status = O.HomeStatus,
+		badge = O.HomeBadge,
+		rows = {
+			{ label = "Your pet", icon = "paw", desc = "What your pet has and what it can still learn, best first.",
+				value = function() return ns.state.pet and ns.state.pet.name or "no pet out" end,
+				shown = function() return ns.state.hunter end,
+				onClick = function() app:Open("pet") end },
+			{ label = "Bestiary", icon = "book", desc = "Every tameable beast: search, filters and where it lives.",
+				onClick = function() ns.Browser.OpenSearch(nil) end },
+			{ label = "Wishlist", icon = "star", desc = "The beasts you starred. You hear about them when one is near.",
+				value = function()
+					local n = 0
+					for _ in pairs(ns.cdb and ns.cdb.wishlist or {}) do n = n + 1 end
+					return n > 0 and tostring(n) or nil
+				end,
+				onClick = O.OpenWishlist },
+			{ label = "Recent", icon = "clock", desc = "Everything " .. ns.NAME .. " told you lately.",
+				value = function()
+					local n = ns.cdb and ns.cdb.recentUnread or 0
+					return n > 0 and (n .. " new") or nil
+				end,
+				onClick = function() ns.Recent.Open() end },
+		},
+		primary = {
+			label = function()
+				local row = O.TopWhere()
+				if row then return ("Where to get %s %d?"):format(row.name, row.target.rank) end
+				return ns.state.hunter and "Your pet" or "Open the bestiary"
+			end,
+			onClick = function()
+				local row = O.TopWhere()
+				if row then O:ShowWhere(row) return end
+				if ns.state.hunter then app:Open("pet") else ns.Browser.OpenSearch(nil) end
+			end,
+		},
+		open = function() app:Open() end,
+		settings = function() app:Open("settings") end,
+	})
+end
+
 -- Runs once the saved settings are loaded (Core.lua, ADDON_LOADED).
 function ns.OnLoaded()
 	app:RegisterSlash(ns.SLASH_ID)

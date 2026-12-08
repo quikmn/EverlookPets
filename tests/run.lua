@@ -920,6 +920,58 @@ step("world map pins: beasts that teach what your pet lacks, the switch on the m
 	WorldMapFrame:Hide()
 end)
 
+step("EverlookDB home page: status, badge, rows and the gold button open the right page", function()
+	local UI = LibStub("EverlookUI-1")
+	local page = UI.homePages.EverlookPets
+	check(page, "registered")
+	check(UI.HomePageOf("EverlookPets").title == "Pets", "title from the family")
+	local labels = {}
+	for _, r in ipairs(page.rows) do labels[#labels + 1] = r.label end
+	eq(table.concat(labels, ","), "Your pet,Bestiary,Wishlist,Recent", "rows")
+	local n = ns.state.result.todo
+	check(n > 0, "something to learn")
+	eq(page.status(), ("%s, level %s: %d thing%s to learn"):format(ns.state.pet.name, ns.state.pet.level, n, n == 1 and "" or "s"))
+	eq(page.badge(), tostring(n), "badge = to-do count")
+	check(page.rows[1].shown(), "hunter: Your pet shown")
+	if ns.app:IsShown() then ns.app:Close() end
+	page.rows[1].onClick(); eq(ns.app.current, "pet"); ns.app:Close()
+	page.rows[2].onClick(); eq(ns.app.current, "bestiary"); ns.app:Close()
+	ns.Browser.filter.wish = nil
+	page.rows[3].onClick(); eq(ns.app.current, "bestiary"); check(ns.Browser.filter.wish, "wishlist filter on"); ns.app:Close()
+	ns.Browser.filter.wish = nil
+	page.rows[4].onClick(); eq(ns.app.current, "recent"); ns.app:Close()
+	page.settings(); eq(ns.app.current, "settings"); ns.app:Close()
+	-- the gold button: Where? for the top thing to learn when it is a tame, else the pet page
+	local top = ns.Options.TopWhere()
+	local shown
+	local real = ns.Options.ShowWhere
+	ns.Options.ShowWhere = function(_, row) shown = row end
+	page.primary.onClick()
+	ns.Options.ShowWhere = real
+	if top then
+		eq(shown, top, "Where? for the top row")
+		eq(page.primary.label(), ("Where to get %s %d?"):format(top.name, top.target.rank))
+	else
+		eq(page.primary.label(), "Your pet"); eq(ns.app.current, "pet"); ns.app:Close()
+	end
+	-- no pet: still a page; not a hunter: the bestiary for everyone, no Your pet row
+	local saved = MOCK.pet
+	MOCK.pet = nil
+	ns:Update()
+	check(page.status():find("No pet out", 1, true), page.status())
+	eq(page.badge(), nil, "no badge without a pet")
+	MOCK.pet = saved
+	MOCK.class = "MAGE"
+	ns:Update()
+	eq(page.status(), "The bestiary works for every class.")
+	eq(page.badge(), nil)
+	check(not page.rows[1].shown(), "no Your pet row")
+	eq(page.primary.label(), "Open the bestiary")
+	page.primary.onClick(); eq(ns.app.current, "bestiary"); ns.app:Close()
+	MOCK.class = "HUNTER"
+	ns:Update()
+end)
+
 step("no pet, then not a hunter", function()
 	local saved = MOCK.pet
 	MOCK.pet = nil
