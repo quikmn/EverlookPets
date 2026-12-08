@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.7.0 (2026-12-08)
 
 - Has its own page in the EverlookDB window (/edb): what your pet can still learn, the Bestiary, your wishlist and recent messages, each one click away.
 
