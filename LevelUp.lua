@@ -782,8 +782,9 @@ function LU.PinTrainer(kind)
 	if not t then return nil end
 	local how = ns.SetWaypoint(t.map, t.x, t.y, t.name)
 	local where = LU.TrainerLine(t)
-	local text = (how == "tomtom" and ("TomTom waypoint: " .. where .. "."))
-		or (how == "game" and ("Waypoint: " .. where .. " (on your map and screen)."))
+	local text = (how == "removed" and "Waypoint removed.")
+		or (how == "tomtom" and ("TomTom waypoint: " .. where .. ". Click again to take it off."))
+		or (how == "game" and ("Waypoint: " .. where .. " (on your map and screen). Click again to take it off."))
 		or ("This map takes no waypoint. " .. where .. ".")
 	LU.SetNote(text, how ~= nil)
 	return how, text

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Waypoints come off again: click the same Waypoint or Pin button a second time and it is removed, and the map pin you had before is back. The line under the buttons says so.
+- A beast's page: Back now takes you to the page you came from (Your pet, Recent, the Bestiary), and Esc does the same.
+
 ## v0.8.1 (2026-12-08)
 - A picture at the top of Your pet and of the Pets page in the EverlookDB window (/edb): a hunter and a wolf under the moon.
 

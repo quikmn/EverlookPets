@@ -452,6 +452,9 @@ MOCK.mapInfo = { [1424] = { name = "Hillsbrad Foothills", mapType = 3, parentMap
 C_Map.GetMapInfo = function(id) return MOCK.mapInfo[id] end
 C_Map.CanSetUserWaypointOnMap = function(id) return type(id) == "number" and id > 0 end
 C_Map.SetUserWaypoint = function(p) MOCK.waypoint = p; return true end
+C_Map.HasUserWaypoint = function() return MOCK.waypoint ~= nil end
+C_Map.GetUserWaypoint = function() return MOCK.waypoint end
+C_Map.ClearUserWaypoint = function() MOCK.waypoint = nil end
 UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { uiMapID = m, x = x, y = y } end }
 C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) MOCK.superTracked = on end }
 C_Sound = { PlaySound = function(id) MOCK.sounds = (MOCK.sounds or 0) + 1; MOCK.lastSound = id; return true end }

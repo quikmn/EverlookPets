@@ -340,14 +340,60 @@ function ns.FamilyName(id)
 	return ns.familyNames and ns.familyNames[id] or f.key
 end
 
+-- The waypoint we set last: { map, x, y, how, tomtom = TomTom's waypoint, before = the map pin you had }. Asking for
+-- the same spot again takes it off, and the map pin you had before comes back.
+local lastWay
+
+-- is our last waypoint still up? (the game's can be cleared by hand on the map)
+local function wayUp()
+	if not lastWay then return false end
+	if lastWay.how == "game" then
+		local has = api("C_Map", "HasUserWaypoint")
+		if type(has) == "function" then return ns.Call(has) == true end
+	end
+	return true
+end
+
+function ns.WaypointAt(map, x, y)
+	return wayUp() and lastWay.map == map and lastWay.x == x and lastWay.y == y
+end
+
+-- Take our waypoint off again. True when there was one.
+function ns.ClearWaypoint()
+	local was = lastWay
+	lastWay = nil
+	if not was then return false end
+	if was.how == "tomtom" then
+		local tt = _G.TomTom
+		if type(tt) == "table" and type(tt.RemoveWaypoint) == "function" and was.tomtom then pcall(tt.RemoveWaypoint, tt, was.tomtom) end
+		return true
+	end
+	local clear = api("C_Map", "ClearUserWaypoint")
+	if type(clear) == "function" then pcall(clear) end
+	local set = api("C_Map", "SetUserWaypoint")
+	if was.before and type(set) == "function" then pcall(set, was.before) end
+	return true
+end
+
 -- A waypoint to map x, y (0-1): TomTom's when TomTom is loaded, else the game's own (the map pin and the arrow on
--- your screen). Returns "tomtom", "game" or nil (this map takes no waypoint).
+-- your screen). Returns "tomtom", "game" or nil (this map takes no waypoint). Asked again for the spot our waypoint
+-- is on: it comes off, and "removed" is returned.
 function ns.SetWaypoint(map, x, y, title)
 	if not (map and x and y) then return nil end
+	if ns.WaypointAt(map, x, y) then
+		ns.ClearWaypoint()
+		return "removed"
+	end
+	local up = wayUp()
+	local before = up and lastWay.before or nil
 	local tt = _G.TomTom
 	if type(tt) == "table" and type(tt.AddWaypoint) == "function" then
-		local ok = pcall(tt.AddWaypoint, tt, map, x, y, { title = title, from = ns.NAME, persistent = false })
-		if ok then return "tomtom" end
+		local ok, uid = pcall(tt.AddWaypoint, tt, map, x, y, { title = title, from = ns.NAME, persistent = false })
+		if ok then
+			if up then ns.ClearWaypoint() end -- one waypoint of ours at a time
+			lastWay = { map = map, x = x, y = y, how = "tomtom", tomtom = uid }
+			return "tomtom"
+		end
 	end
 	if ns.Call(api("C_Map", "CanSetUserWaypointOnMap"), map) ~= true then return nil end
 	local P = _G.UiMapPoint
@@ -356,9 +402,16 @@ function ns.SetWaypoint(map, x, y, title)
 	-- an error (or a missing function) is a miss, not a waypoint
 	local set = api("C_Map", "SetUserWaypoint")
 	if type(set) ~= "function" then return nil end
+	-- the map pin you had (not one of ours): it comes back when our waypoint goes
+	if not (up and lastWay.how == "game") then
+		local get = api("C_Map", "GetUserWaypoint")
+		before = type(get) == "function" and ns.Call(get) or nil
+	end
 	local ok, res = pcall(set, point)
 	if not ok or res == false then return nil end
+	if up and lastWay.how == "tomtom" then ns.ClearWaypoint() end
 	ns.Call(api("C_SuperTrack", "SetSuperTrackedUserWaypoint"), true)
+	lastWay = { map = map, x = x, y = y, how = "game", before = before }
 	return "game"
 end
 
