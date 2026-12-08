@@ -972,6 +972,33 @@ step("EverlookDB home page: status, badge, rows and the gold button open the rig
 	ns:Update()
 end)
 
+step("in the EverlookDB window every Pets tab draws its page inside it (none does nothing)", function()
+	local UI = LibStub("EverlookUI-1")
+	if ns.app:IsShown() then ns.app:Close() end
+	local home = CreateFrame("Frame", "PetsTestHome", UIParent)
+	home:SetSize(860, 620)
+	home.eluiTheme = UI.MakeTheme({ 1, 0.824, 0 })
+	local view = UI.HomeView(home, {})
+	view:SetSize(680, 540)
+	home:Show()
+	view:ShowAddon("EverlookPets")
+	local n = 0
+	for i, d in ipairs(view.tabDefs) do
+		view.tabs[i]:GetScript("OnClick")(view.tabs[i])
+		check(view.hosted ~= nil and view.hosted.tab == i, tostring(d.label) .. ": drawn inside the window")
+		check(not ns.app:IsShown(), tostring(d.label) .. ": no window of its own")
+		n = n + 1
+	end
+	eq(n, 4, "four tabs")
+	view:Hide()
+	home:Hide()
+	check(ns.app.hostIn == nil, "the page is given back when the window closes")
+	ns.app:Open("bestiary")
+	check(ns.app:IsShown() and ns.app.current == "bestiary", "and the Pets window works as before")
+	ns.app:Close()
+	ns.Browser.filter.wish = nil
+end)
+
 step("no pet, then not a hunter", function()
 	local saved = MOCK.pet
 	MOCK.pet = nil
