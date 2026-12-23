@@ -1,11 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
 	<!-- EverlookDB Pets: the world map pin for a tameable beast (MapPins.lua: EverlookPetsBeastPinMixin) -->
-	<Frame name="EverlookPetsBeastPinTemplate" mixin="EverlookPetsBeastPinMixin" virtual="true">
+	<!-- No Scripts here: the map canvas calls OnLoad, OnMouseEnter and OnMouseLeave itself, and asserts that a new pin has no OnEnter or OnLeave script. -->
+	<Frame name="EverlookPetsBeastPinTemplate" mixin="EverlookPetsBeastPinMixin" enableMouse="true" virtual="true">
 		<Size x="18" y="18"/>
-		<Scripts>
-			<OnLoad method="OnLoad"/>
-			<OnEnter method="OnMouseEnter"/>
-			<OnLeave method="OnMouseLeave"/>
-		</Scripts>
 	</Frame>
 </Ui>

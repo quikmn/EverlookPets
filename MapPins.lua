@@ -82,12 +82,8 @@ function PinMixin:OnLoad()
 	self.icon = self:CreateTexture(nil, "ARTWORK")
 	self.icon:SetAllPoints()
 	self.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	self:EnableMouse(true)
 	if self.UseFrameLevelType then pcall(self.UseFrameLevelType, self, "PIN_FRAME_LEVEL_AREA_POI") end
 	if self.SetScalingLimits then pcall(self.SetScalingLimits, self, 1, 1.0, 1.25) end
-	self:SetScript("OnMouseUp", function(pin, button)
-		if button == "LeftButton" and pin.info then ns.Browser.OpenBeast(pin.info.entry) end
-	end)
 end
 
 function PinMixin:OnAcquired(info)
@@ -109,6 +105,18 @@ function PinMixin:OnMouseEnter()
 end
 
 function PinMixin:OnMouseLeave() GameTooltip:Hide() end
+
+-- The map canvas calls this for a click on the pin.
+function PinMixin:OnMouseClickAction(button)
+	if button == "LeftButton" and self.info then ns.Browser.OpenBeast(self.info.entry) end
+end
+
+-- The map canvas calls this for every pin it hands out, so that right clicks reach the map. SetPassThroughButtons is
+-- blocked for addons in combat, so it is left out then.
+function PinMixin:CheckMouseButtonPassthrough(...)
+	if InCombatLockdown() then return end
+	_G.MapCanvasPinMixin.CheckMouseButtonPassthrough(self, ...)
+end
 
 ------------------------------------------------------------------------
 -- The data provider and the switch on the map

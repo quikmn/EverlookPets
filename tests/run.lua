@@ -50,6 +50,18 @@ step("load TOC files", function()
 	check(ns.Logic and ns.Data and ns.app, "addon tables missing")
 end)
 
+step("load the pin template (MapPins.xml)", function()
+	local xml = assert(io.open(ROOT .. "/MapPins.xml")):read("*a"):gsub("<!%-%-.-%-%->", "")
+	for attrs, body in xml:gmatch("<Frame%s+([^>]-)>(.-)</Frame>") do
+		local scripts = {}
+		for script, method in body:gmatch('<(On%a+)%s+method="([%w_]+)"') do scripts[script] = method end
+		MOCK.pinTemplates[attrs:match('name="([%w_]+)"')] =
+			{ mixin = attrs:match('mixin="([%w_]+)"'), mouse = attrs:find('enableMouse="true"', 1, true) ~= nil, scripts = scripts }
+	end
+	local def = MOCK.pinTemplates[ns.MapPins.TEMPLATE]
+	check(def and def.mixin == "EverlookPetsBeastPinMixin", "the template and its mixin")
+end)
+
 ------------------------------------------------------------------------
 -- The rank logic, on fake data
 ------------------------------------------------------------------------
@@ -990,10 +1002,20 @@ step("world map pins: beasts that teach what your pet lacks, the switch on the m
 	end
 	check(found, "Greater Tarantula pinned (" .. #WorldMapFrame.pins .. " pins)")
 	check(found.normalizedX > 0 and found.normalizedX < 1, "placed on the map")
-	found:OnMouseEnter()
+	found.__scripts.OnEnter(found)
 	check(has(MOCK.tip, "Bite 3"), table.concat(MOCK.tip, " / "))
-	found.__scripts.OnMouseUp(found, "LeftButton")
+	eq(found.__passThrough and found.__passThrough[1], "RightButton", "right clicks reach the map")
+	local before = ns.Browser.current
+	found.__scripts.OnMouseUp(found, "LeftButton", false)
+	eq(ns.Browser.current, before, "released outside the pin: nothing")
+	found.__scripts.OnMouseUp(found, "LeftButton", true)
 	eq(ns.Browser.current.id, 505, "a click opens its page")
+	-- the map opened in combat: every pin comes, without the call that is blocked then
+	local n = #WorldMapFrame.pins
+	MOCK.combat = true
+	MP.provider:RefreshAllData()
+	MOCK.combat = false
+	eq(#WorldMapFrame.pins, n, "the same pins in combat")
 	-- Elwynn's map has no Bite 3 teacher Rufus can use? Whatever it has, every pin teaches something missing
 	MP.switch.__scripts.OnClick(MP.switch)
 	eq(ns.db.mapPins, false)

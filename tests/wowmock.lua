@@ -462,7 +462,8 @@ UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { uiMapID = m, x
 C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) MOCK.superTracked = on end }
 C_Sound = { PlaySound = function(id) MOCK.sounds = (MOCK.sounds or 0) + 1; MOCK.lastSound = id; return true end }
 
--- The map canvas, as far as an addon's data provider and pins use it.
+-- The map canvas, as far as an addon's data provider and pins use it (AcquirePin as in Blizzard_MapCanvas.lua).
+MOCK.pinTemplates = {} -- [template] = { mixin, mouse, scripts = { OnEnter = "method" } }, read from the addon's XML by run.lua
 function CreateFromMixins(...)
 	local t = {}
 	for i = 1, select("#", ...) do for k, v in pairs((select(i, ...))) do t[k] = v end end
@@ -477,6 +478,14 @@ MapCanvasDataProviderMixin = {
 MapCanvasPinMixin = {
 	SetPosition = function(self, x, y) self.normalizedX, self.normalizedY = x, y end,
 	OnLoad = function() end,
+	OnReleased = function() end,
+	DisableInheritedMotionScriptsWarning = function() return false end,
+	OnMouseEnter = function() end,
+	OnMouseLeave = function() end,
+	OnMouseDown = function() end,
+	OnMouseUp = function() end,
+	OnClick = function(self, ...) if self.OnMouseClickAction then self:OnMouseClickAction(...) end end,
+	CheckMouseButtonPassthrough = function(self, ...) self:SetPassThroughButtons(...) end,
 }
 WorldMapFrame = newWidget("Frame", "WorldMapFrame", UIParent)
 WorldMapFrame.ScrollContainer = newWidget("Frame", nil, WorldMapFrame)
@@ -487,12 +496,37 @@ WorldMapFrame.pins = {}
 function WorldMapFrame:AddDataProvider(p) table.insert(self.providers, p); p:OnAdded(self) end
 function WorldMapFrame:GetMapID() return self.mapID end
 function WorldMapFrame:RemoveAllPinsByTemplate(t) for _, pin in ipairs(self.pins) do pin:Hide() end; self.pins = {} end
+function impl:SetPassThroughButtons(...)
+	if MOCK.combat then error("ADDON_ACTION_BLOCKED SetPassThroughButtons()", 2) end
+	self.__passThrough = { ... }
+end
 function WorldMapFrame:AcquirePin(template, ...)
+	local def = assert(MOCK.pinTemplates[template], "no such template: " .. tostring(template))
 	local pin = newWidget("Frame", nil, self.ScrollContainer)
-	local mixin = _G[template:gsub("Template$", "Mixin")]
-	for k, v in pairs(mixin) do pin[k] = v end
+	for k, v in pairs(_G[def.mixin]) do pin[k] = v end
+	for script, method in pairs(def.scripts) do
+		pin:SetScript(script, function(...) return pin[method](...) end)
+		if script == "OnEnter" or script == "OnLeave" then pin.__mouse = true end
+	end
+	if def.mouse then pin.__mouse = true end
+	if def.scripts.OnLoad then pin.__scripts.OnLoad(pin) end
+	if pin.__mouse then
+		pin:SetScript("OnMouseUp", function(p, button, upInside)
+			p:OnMouseUp(button, upInside)
+			if upInside then p:OnClick(button) end
+		end)
+		pin:SetScript("OnMouseDown", pin.OnMouseDown)
+		if not pin:DisableInheritedMotionScriptsWarning() then
+			assert(pin:GetScript("OnEnter") == nil, "AcquirePin: the template has an OnEnter script")
+			assert(pin:GetScript("OnLeave") == nil, "AcquirePin: the template has an OnLeave script")
+		end
+		pin:SetScript("OnEnter", pin.OnMouseEnter)
+		pin:SetScript("OnLeave", pin.OnMouseLeave)
+	end
 	pin:OnLoad()
+	pin:Show()
 	pin:OnAcquired(...)
+	pin:CheckMouseButtonPassthrough("RightButton")
 	table.insert(self.pins, pin)
 	return pin
 end
