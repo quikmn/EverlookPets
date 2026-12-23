@@ -792,6 +792,82 @@ function LU.OpenPage()
 end
 
 ------------------------------------------------------------------------
+-- The card as it was: kept with the Recent page's message, so Show card brings back that card, not one built from
+-- now (a pet stabled since, a rank bought since). Plain data only: an ability, its rank and a beast are kept as
+-- their keys and looked up in the data again.
+------------------------------------------------------------------------
+local SKIP = { ab = true, rank = true, beast = true }
+local function copy(v, depth)
+	if type(v) ~= "table" then
+		if type(v) == "function" then return nil end
+		return v
+	end
+	if depth > 5 then return nil end
+	local out = {}
+	for k, x in pairs(v) do
+		if (type(k) == "string" or type(k) == "number") and type(x) ~= "function" then out[k] = copy(x, depth + 1) end
+	end
+	return out
+end
+local function packItem(it)
+	local out = {}
+	for k, x in pairs(it) do
+		if not SKIP[k] and type(x) ~= "function" then out[k] = copy(x, 1) end
+	end
+	out.rankN = it.rank and it.rank.rank or nil
+	out.beastId = it.beast and it.beast.id or nil
+	return out
+end
+function LU.Pack(c)
+	if type(c) ~= "table" then return nil end
+	local out = {}
+	for k, x in pairs(c) do
+		if k ~= "pet" and k ~= "trainer" and type(x) ~= "function" then out[k] = copy(x, 1) end
+	end
+	out.pet, out.trainer = {}, {}
+	for i, it in ipairs(c.pet or {}) do out.pet[i] = packItem(it) end
+	for i, it in ipairs(c.trainer or {}) do out.trainer[i] = packItem(it) end
+	out.saved = true
+	return out
+end
+local function unpackItem(D, it)
+	local ab = D.abilities and D.abilities[it.key]
+	if not ab then return nil end
+	local out = {}
+	for k, x in pairs(it) do out[k] = x end
+	out.ab = ab
+	for _, r in ipairs(ab.ranks or {}) do if r.rank == it.rankN then out.rank = r end end
+	if not out.rank then return nil end
+	if it.beastId then out.beast = B.Get(D, it.beastId) end
+	return out
+end
+-- The saved card back (nil when it can't be read: an ability no longer in the data is left out).
+function LU.Unpack(p, D)
+	D = D or ns.Data
+	if type(p) ~= "table" or not p.level then return nil end
+	local out = {}
+	for k, x in pairs(p) do out[k] = x end
+	out.pet, out.trainer = {}, {}
+	for _, it in ipairs(p.pet or {}) do local u = unpackItem(D, it); if u then out.pet[#out.pet + 1] = u end end
+	for _, it in ipairs(p.trainer or {}) do local u = unpackItem(D, it); if u then out.trainer[#out.trainer + 1] = u end end
+	out.hunter = type(p.hunter) == "table" and p.hunter or {}
+	out.empty = #out.hunter == 0 and #out.pet == 0 and #out.trainer == 0
+	return out
+end
+
+-- Shows a card made before (the Recent page's Show card). Returns "card", or nil when there is nothing to show.
+function LU.ShowSaved(p)
+	local c = LU.Unpack(p)
+	if not c or c.empty then return nil end
+	LU.last = c
+	if card then card.noteText = nil end
+	local f = LU.Fill(c)
+	place(f)
+	f:Show()
+	return "card"
+end
+
+------------------------------------------------------------------------
 -- When it shows
 ------------------------------------------------------------------------
 -- Shows what's new at `level` (default: yours now): the card, or the chat line when that setting is on. Nothing
@@ -815,12 +891,12 @@ function LU.Show(level, forced)
 		return "none"
 	end
 	if not forced and ns.db.levelChat then
-		ns.Tell("levelup", LU.Summary(c), { level = c.level, more = LU.Lines(c) })
+		ns.Tell("levelup", LU.Summary(c), { level = c.level, more = LU.Lines(c), card = LU.Pack(c) })
 		return "chat"
 	end
 	if not forced and not ns.db.levelCard then return "none" end
 	-- the Recent page keeps what the card showed (not when you asked for it: /epets levelup, Show card)
-	if not forced then ns.Recent.Add("levelup", LU.Summary(c), { level = c.level, more = LU.Lines(c) }) end
+	if not forced then ns.Recent.Add("levelup", LU.Summary(c), { level = c.level, more = LU.Lines(c), card = LU.Pack(c) }) end
 	if card then card.noteText = nil end
 	local f = LU.Fill(c)
 	place(f)

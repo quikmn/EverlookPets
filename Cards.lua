@@ -6,6 +6,8 @@
 --     color = {r,g,b}, tip = { lines }, onClick(chip) } } (third line, as many as fit); star = { get(item), set(item, on), tip }; buttons = { { label | fn(item),
 --     width, onClick(item), shown(item) } }; onClick(item); tooltip(item) -> lines; empty; rowHeight; page (rows
 --     per page, default 40); titleLines (the title may wrap to this many lines, default 1).
+--     portrait(item) -> a creature display ID: the row's picture is that creature's portrait (else the icon);
+--     preview(item) -> a display ID: while the mouse is on the row, a large turning 3D model of it under the tooltip.
 --   The returned frame has :Refresh() and :ResetPage() (back to the first page, after the search changed).
 local _, ns = ...
 local UI = ns.UI
@@ -14,6 +16,47 @@ local U = UI.Util
 local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" -- the raid marker star
 
 local function rgba(c) return c[1], c[2], c[3], c[4] or 1 end
+
+-- The hover preview: one 3D model for every list, next to the tooltip. Outside the scroll list on purpose (a model
+-- is not clipped by the list's edges).
+local preview
+local function showPreview(owner, display)
+	if not preview then
+		preview = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+		preview:SetSize(220, 220)
+		preview:SetFrameStrata("TOOLTIP")
+		if preview.SetBackdrop then
+			preview:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+			preview:SetBackdropColor(0.06, 0.07, 0.09, 0.95)
+			preview:SetBackdropBorderColor(0.25, 0.28, 0.33, 1)
+		end
+		preview.model = CreateFrame("PlayerModel", nil, preview)
+		preview.model:SetPoint("TOPLEFT", 2, -2)
+		preview.model:SetPoint("BOTTOMRIGHT", -2, 2)
+		preview.rot = 0.6
+		preview:SetScript("OnUpdate", function(self, el)
+			self.rot = self.rot + el * 0.6
+			ns.Call(self.model.SetRotation, self.model, self.rot)
+		end)
+		preview:Hide()
+	end
+	preview:ClearAllPoints()
+	if GameTooltip:IsShown() and GameTooltip:GetOwner() == owner then
+		preview:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 0, -2)
+	else
+		preview:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
+	end
+	if preview.shown ~= display then
+		ns.Call(preview.model.ClearModel, preview.model)
+		ns.Call(preview.model.SetDisplayInfo, preview.model, display)
+		preview.rot = 0.6
+		ns.Call(preview.model.SetRotation, preview.model, preview.rot)
+		preview.shown = display
+	end
+	preview:Show()
+end
+local function hidePreview() if preview then preview:Hide() end end
+ns.CardsPreview = function() return preview end   -- for tests
 
 local function textWidth(fs)
 	return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
@@ -74,11 +117,12 @@ function ns.Cards(stack, opt)
 		r.chips = {}
 		local x = 10
 		if opt.icon then
+			local size = opt.portrait and (rowH - 12) or 28
 			r.icon = r:CreateTexture(nil, "ARTWORK")
-			r.icon:SetSize(28, 28)
-			r.icon:SetPoint("TOPLEFT", x, -8)
+			r.icon:SetSize(size, size)
+			r.icon:SetPoint("TOPLEFT", x, opt.portrait and -6 or -8)
 			r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-			x = x + 38
+			x = x + size + 10
 		end
 		local right = -8
 		if opt.star then
@@ -136,11 +180,15 @@ function ns.Cards(stack, opt)
 				end
 				GameTooltip:Show()
 			end
+			local d = opt.preview and opt.preview(self.item)
+			if d and d > 0 then showPreview(self, d) end
 		end)
 		r:SetScript("OnLeave", function(self)
 			self.bg:SetVertexColor(rgba(T.surface))
 			GameTooltip:Hide()
+			hidePreview()
 		end)
+		r:SetScript("OnHide", hidePreview)
 		r:SetScript("OnClick", function(self) if self.item ~= nil and opt.onClick then opt.onClick(self.item) end end)
 		f.rows[i] = r
 		return r
@@ -184,9 +232,20 @@ function ns.Cards(stack, opt)
 			r.title:SetText(opt.title(item) or "")
 			r.sub:SetText(opt.sub and opt.sub(item) or "")
 			if r.icon then
-				local icon = opt.icon(item)
-				r.icon:SetShown(icon ~= nil)
-				if icon then r.icon:SetTexture(icon) end
+				local d = opt.portrait and opt.portrait(item)
+				local drawn = false
+				if d and d > 0 and SetPortraitTextureFromCreatureDisplayID then
+					drawn = pcall(SetPortraitTextureFromCreatureDisplayID, r.icon, d)
+					if drawn then r.icon:SetTexCoord(0, 1, 0, 1) end
+				end
+				if not drawn then
+					local icon = opt.icon(item)
+					r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+					r.icon:SetShown(icon ~= nil)
+					if icon then r.icon:SetTexture(icon) end
+				else
+					r.icon:Show()
+				end
 			end
 			if r.star then
 				local on = opt.star.get(item) and true or false

@@ -72,8 +72,8 @@ app:Setting({ key = "loud", type = "bool", label = "Use the raid warning sound i
 	keywords = { "sound", "loud", "raid warning", "audio" },
 	disabled = function() return not ns.db.alertSound end,
 	get = function() return ns.db.alertLoud end, set = function(v) ns.db.alertLoud = v end })
-app:Setting({ key = "models", type = "bool", label = "3D model on the beast page",
-	desc = "Off saves a little memory and time when you open a beast's page.",
+app:Setting({ key = "models", type = "bool", label = "Beast pictures and 3D models",
+	desc = "Each beast's portrait in the Bestiary list, a turning 3D model while the mouse is on one, and the model on its page. Off saves a little memory and time.",
 	keywords = { "model", "3d", "performance", "picture" },
 	get = function() return ns.db.models end, set = function(v) ns.db.models = v end })
 app:Setting({ key = "map", type = "bool", label = "Tameable beasts on the world map",

@@ -201,6 +201,9 @@ MOCK.tip = {}
 function GameTooltip:AddLine(t) table.insert(MOCK.tip, tostring(t)) end
 function GameTooltip:AddDoubleLine(a, b) table.insert(MOCK.tip, tostring(a) .. " | " .. tostring(b)) end
 function GameTooltip:SetOwner() MOCK.tip = {} end
+GameTooltip.EverlookSolid, GameTooltip.NineSlice = false, false   -- plain fields (capitalised keys read as methods in this mock)
+-- a creature's portrait drawn into a texture (the game's): the texture remembers which
+function SetPortraitTextureFromCreatureDisplayID(tex, id) tex.__portrait = id end
 ColorPickerFrame = newWidget("Frame", "ColorPickerFrame")
 GameFontHighlightSmall = newWidget("Font", "GameFontHighlightSmall")
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"

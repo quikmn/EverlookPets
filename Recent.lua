@@ -60,6 +60,7 @@ function R.Add(kind, text, data)
 	e.lv = ns.Num(data.level)
 	e.npc = ns.Num(data.npc)
 	e.pet = ns.Str(data.pet)
+	if type(data.card) == "table" then e.card = data.card end   -- the level-up card as it was (LevelUp's LU.Pack)
 	if type(data.more) == "table" then
 		local more = {}
 		for i, l in ipairs(data.more) do
@@ -181,9 +182,20 @@ end
 ------------------------------------------------------------------------
 -- Acting again
 ------------------------------------------------------------------------
+-- The card as it was then (kept with the message); a message kept before cards were saved: built again for that level.
 function R.ShowCard(e)
 	if not (e and e.lv and ns.LevelUp) then return nil end
-	return ns.LevelUp.Show(e.lv, true)
+	if e.card and ns.LevelUp.ShowSaved then
+		local shown = ns.LevelUp.ShowSaved(e.card)
+		if shown then return shown end
+	end
+	local shown = ns.LevelUp.Show(e.lv, true)
+	-- built again it can say nothing new (the pet stabled since): the lines kept with the message, in chat
+	if shown ~= "card" and shown ~= "waiting" and e.more then
+		ns:Print(("level %d, as it was: %s"):format(e.lv, table.concat(e.more, "; ")))
+		return "chat"
+	end
+	return shown
 end
 
 -- A waypoint to the beast again; what it did shows under the chips (not in chat).

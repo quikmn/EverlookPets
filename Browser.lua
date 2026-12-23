@@ -364,6 +364,9 @@ local function bestiaryPage(stack)
 	Br.list = ns.Cards(stack, {
 		items = Br.Items,
 		icon = function(e) return ns.Data.families[e.family] and ns.Data.families[e.family].icon end,
+		-- what it looks like: its portrait in the row, a turning 3D model while the mouse is on it (Settings: models)
+		portrait = function(e) return ns.db.models and e.display or nil end,
+		preview = function(e) return ns.db.models and e.display or nil end,
 		title = Br.Title,
 		sub = Br.Sub,
 		chips = function(e) return Br.ChipList(e, Br.CardCtx()) end,

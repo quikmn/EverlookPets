@@ -655,6 +655,22 @@ step("bestiary page: search the real data, chips, the wishlist star and command"
 	local row
 	for _, r in ipairs(Br.list.rows) do if r.item and r.item.id == 505 then row = r end end
 	check(row, "Greater Tarantula's card")
+	-- what it looks like: its portrait in the row, a 3D model while the mouse is on it
+	if (spider.display or 0) > 0 then
+		eq(row.icon.__portrait, spider.display, "the row shows the beast's portrait")
+		row.__scripts.OnEnter(row)
+		local pv = ns.CardsPreview()
+		check(pv and pv:IsShown() and pv.shown == spider.display, "hover: its 3D model")
+		row.__scripts.OnLeave(row)
+		check(not pv:IsShown(), "gone when the mouse leaves")
+		ns.db.models = false
+		Br.list:Refresh()
+		check(row.icon.__portrait == spider.display and true, "(the texture kept its last portrait)")
+		ns.db.models = true
+		Br.list:Refresh()
+	else
+		check(false, "Greater Tarantula has no display id in the data")
+	end
 	row.star.__scripts.OnClick(row.star)
 	check(not ns.IsWished(505), "star off")
 	row.star.__scripts.OnClick(row.star)
@@ -1720,8 +1736,23 @@ step("recent: pet lines and the level-up card are kept; asked-for cards are not"
 	eq(#R.Items("levelup"), 1, "asked for: not kept")
 	LU.Hide()
 	-- Show card: the card for that level again
+	check(lv[1].card and lv[1].card.saved, "the card itself is kept")
+	local before = LU.frame.content
 	eq(R.ShowCard(lv[1]), "card")
 	check(LU.frame:IsShown() and LU.frame.content.level == 40, "shown again")
+	LU.Hide()
+	-- the pet stabled since: still the card as it was, not one built from now
+	local petWas = MOCK.pet
+	MOCK.pet = nil
+	ns:Update(); flush()
+	eq(R.ShowCard(lv[1]), "card", "a stabled pet doesn't change the kept card")
+	local now_ = LU.frame.content
+	eq(#now_.pet, #before.pet, "the same rows")
+	check(now_.pet[1] and now_.pet[1].name == before.pet[1].name and now_.pet[1].rank.rank == before.pet[1].rank.rank
+		and now_.pet[1].ab == before.pet[1].ab, "the same first row, its ability from the data")
+	eq(now_.petName, before.petName, "the pet's name as it was")
+	MOCK.pet = petWas
+	ns:Update(); flush()
 	eq(#R.Items("levelup"), 1)
 	LU.Hide()
 	-- the chat line instead of the card: kept the same way
