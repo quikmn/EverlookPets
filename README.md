@@ -31,7 +31,7 @@ and the line on top says how many points are free and what the next rank costs. 
 can tame at your level are listed under it (your zone first, then your continent; confirmed first among equals);
 click one for its page, or the row for every beast that teaches the rank.
 
-**Bestiary.** Every tameable beast in one list, as cards: family icon, name, levels, rare or elite, zones, attack
+**Bestiary.** Every tameable beast in one list, as cards: portrait, name, levels, rare or elite, zones, attack
 speed, and a chip for each rank it teaches. A chip's text is gold when your pet would gain that rank and grey when it
 has it; its edge is green when the rank is confirmed, white when seen in WoW Forever, grey for classic data. The
 search box at the top finds "bite 6" (who teaches it), "dash" (any rank), "cat", "stranglethorn", "rare", "fast",
