@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.4 (2026-12-23)
 - Bestiary: each beast in the list shows its own portrait instead of the family icon. With the mouse on a beast, a large 3D model of it turns next to the tooltip. Both follow the setting "Beast pictures and 3D models" (on by default).
 - Recent, Show card: brings back the level-up card exactly as it was shown, with the same ranks, beasts to tame and waypoints. It no longer builds a new card from how things are now, so stabling your pet or buying a rank since doesn't change it. A card kept before this version is still built again, and if that finds nothing new, chat shows the lines kept with it.
 - World map: the pins for tameable beasts work again. The game raised an error at the first new pin and left out the rest, each time the map was drawn.
